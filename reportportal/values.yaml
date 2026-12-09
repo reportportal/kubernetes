@@ -427,6 +427,8 @@ ingress:
   path: null
   class: nginx
   annotations:
+    # Do NOT set nginx.ingress.kubernetes.io/rewrite-target or x-forwarded-prefix:
+    # pods serve under SERVER_SERVLET_CONTEXT_PATH (/uat, /api, /jobs) and expect the prefix intact.
     nginx:
       nginx.ingress.kubernetes.io/ssl-redirect: "false"
       nginx.ingress.kubernetes.io/proxy-body-size: 128m
@@ -439,16 +441,19 @@ ingress:
     gce: {}
     custom: {}
   tls:
+    # Option 1 (Recommended): Use your own existing Kubernetes TLS secret(s) in the same namespace.
+    # Pass a list of standard Ingress TLS entries (hosts + secretName):
+    # certificates:
+    #   - hosts:
+    #       - k8s.reportportal.io
+    #     secretName: my-cert
     certificates: null
+    # Option 2: Reference a pre-created "<release-name>-gateway-tls" secret (or GCE managed cert).
+    # Note: this chart does not create the TLS Secret resource itself; use Option 1 for custom secret names.
     certificate:
       gcpManaged: false
       privateKey: null
       certificate: null
-  # pathType:
-  #   root: ImplementationSpecific
-  #   ui: ImplementationSpecific
-  #   uat: ImplementationSpecific
-  #   api: ImplementationSpecific
 
 # tolerations for all components, if any (requires Kubernetes >= 1.6)
 ## Ref: https://kubernetes.io/docs/concepts/configuration/assign-pod-node/

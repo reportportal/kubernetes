@@ -1,7 +1,53 @@
+{{- define "reportportal.ingressPaths" -}}
+{{- $fullName := include "reportportal.fullname" . -}}
+{{- $path := .Values.ingress.path | default "" -}}
+{{- $pt := .Values.ingress.pathType | default dict -}}
+{{- if $path }}
+- path: {{ $path }}
+{{- else }}
+- path: /
+{{- end }}
+  pathType: {{ $pt.root | default "ImplementationSpecific" }}
+  backend:
+    service:
+      name: {{ $fullName }}-index
+      port:
+        name: {{ .Values.serviceindex.service.portName | default "headless" }}
+- path: {{ $path }}/ui
+  pathType: {{ $pt.ui | default "ImplementationSpecific" }}
+  backend:
+    service:
+      name: {{ $fullName }}-ui
+      port:
+        name: {{ .Values.serviceui.service.portName | default "headless" }}
+- path: {{ $path }}/uat
+  pathType: {{ $pt.uat | default "ImplementationSpecific" }}
+  backend:
+    service:
+      name: {{ $fullName }}-uat
+      port:
+        name: {{ .Values.uat.service.portName | default "headless" }}
+- path: {{ $path }}/api
+  pathType: {{ $pt.api | default "ImplementationSpecific" }}
+  backend:
+    service:
+      name: {{ $fullName }}-api
+      port:
+        name: {{ .Values.serviceapi.service.portName | default "headless" }}
+- path: {{ $path }}/jobs
+  pathType: {{ $pt.jobs | default "ImplementationSpecific" }}
+  backend:
+    service:
+      name: {{ $fullName }}-jobs
+      port:
+        name: {{ .Values.servicejobs.service.portName | default "headless" }}
+{{- end -}}
+
 {{- if .Values.ingress.enable }}
 {{- $fullName := include "reportportal.fullname" . -}}
-{{- $isTlsCertComplete := and .Values.ingress.tls.certificate.certificate .Values.ingress.tls.certificate.privateKey -}}
-{{- $path := .Values.ingress.path -}}
+{{- $tls := .Values.ingress.tls | default dict -}}
+{{- $tlsCert := $tls.certificate | default dict -}}
+{{- $isTlsCertComplete := and $tlsCert.certificate $tlsCert.privateKey -}}
 
 apiVersion: networking.k8s.io/v1
 kind: Ingress
@@ -14,7 +60,7 @@ metadata:
     {{ $key }}: {{ $value | quote }}
     {{- end }}
   {{- else if eq .Values.ingress.class "gce" }}
-    {{- if .Values.ingress.tls.certificate.gcpManaged }}
+    {{- if $tlsCert.gcpManaged }}
     networking.gke.io/managed-certificates: {{ .Release.Name }}-gcp-managed-cert
     {{- end }}
     {{- range $key, $value := .Values.ingress.annotations.gce }}
@@ -32,16 +78,16 @@ spec:
   ingressClassName: {{ .Values.ingress.class }}
   {{- end }}
   # Define the TLS settings
-  {{- if .Values.ingress.tls.certificates }}
+  {{- if $tls.certificates }}
   tls:
-    {{ toYaml .Values.ingress.tls.certificates | nindent 4 }}
-  {{- else if and $isTlsCertComplete (eq .Values.ingress.tls.certificate.gcpManaged false)}}
+    {{- toYaml $tls.certificates | nindent 4 }}
+  {{- else if and $isTlsCertComplete (not $tlsCert.gcpManaged) }}
   tls:
     - secretName: {{ .Release.Name }}-gateway-tls
       {{- if .Values.ingress.hosts }}
       {{- if kindIs "slice" .Values.ingress.hosts }}
       hosts:
-        {{ toYaml .Values.ingress.hosts | nindent 8 }}
+        {{- toYaml .Values.ingress.hosts | nindent 8 }}
       {{- else if kindIs "string" .Values.ingress.hosts }}
       hosts:
         - {{ .Values.ingress.hosts }}
@@ -56,111 +102,18 @@ spec:
   - host: {{ $host }}
     http:
       paths:
-      {{- if $path }}
-      - path: {{ $path }}
-      {{- else }}
-      - path: /
-      {{- end }}
-        pathType: {{ .Values.ingress.pathType.root | default "Prefix" }}
-        backend:
-          service:
-            name: {{ $fullName }}-index
-            port:
-              name: {{ $.Values.serviceindex.service.portName | default "headless" }}
-      - path: {{ $path }}/ui
-        pathType: {{ .Values.ingress.pathType.ui | default "Prefix" }}
-        backend:
-          service:
-            name: {{ $fullName }}-ui
-            port:
-              name: {{ $.Values.serviceui.service.portName | default "headless" }}
-      - path: {{ $path }}/uat
-        pathType: {{ .Values.ingress.pathType.uat | default "Prefix" }}
-        backend:
-          service:
-            name: {{ $fullName }}-uat
-            port:
-              name: {{ $.Values.uat.service.portName | default "headless" }}
-      - path: {{ $path }}/api
-        pathType: {{ .Values.ingress.pathType.api | default "Prefix" }}
-        backend:
-          service:
-            name: {{ $fullName }}-api
-            port:
-              name: {{ $.Values.serviceapi.service.portName | default "headless" }}
+        {{- include "reportportal.ingressPaths" $ | nindent 8 }}
   {{- end }}
   {{- else if kindIs "string" .Values.ingress.hosts }}
   - host: {{ .Values.ingress.hosts }}
     http:
       paths:
-      {{- if $path }}
-        - path: {{ $path }}
-      {{- else }}
-        - path: /
-      {{- end }}
-          pathType: {{ .Values.ingress.pathType.root | default "Prefix" }}
-          backend:
-            service:
-              name: {{ $fullName }}-index
-              port:
-                name: {{ $.Values.serviceindex.service.portName | default "headless" }}
-        - path: {{ $path }}/ui
-          pathType: {{ .Values.ingress.pathType.ui | default "Prefix" }}
-          backend:
-            service:
-              name: {{ $fullName }}-ui
-              port:
-                name: {{ $.Values.serviceui.service.portName | default "headless" }}
-        - path: {{ $path }}/uat
-          pathType: {{ .Values.ingress.pathType.uat | default "Prefix" }}
-          backend:
-            service:
-              name: {{ $fullName }}-uat
-              port:
-                name: {{ $.Values.uat.service.portName | default "headless" }}
-        - path: {{ $path }}/api
-          pathType: {{ .Values.ingress.pathType.api | default "Prefix" }}
-          backend:
-            service:
-              name: {{ $fullName }}-api
-              port:
-                name: {{ $.Values.serviceapi.service.portName | default "headless" }}
+        {{- include "reportportal.ingressPaths" . | nindent 8 }}
   {{- end }}
   {{- else }}
   - http:
       paths:
-      {{- if $path }}
-      - path: {{ $path }}
-      {{- else }}
-      - path: /
-      {{- end }}
-        pathType: {{ .Values.ingress.pathType.root | default "Prefix" }}
-        backend:
-          service:
-            name: {{ $fullName }}-index
-            port:
-              name: {{ $.Values.serviceindex.service.portName | default "headless" }}
-      - path: {{ $path }}/ui
-        pathType: {{ .Values.ingress.pathType.ui | default "Prefix" }}
-        backend:
-          service:
-            name: {{ $fullName }}-ui
-            port:
-              name: {{ $.Values.serviceui.service.portName | default "headless" }}
-      - path: {{ $path }}/uat
-        pathType: {{ .Values.ingress.pathType.uat | default "Prefix" }}
-        backend:
-          service:
-            name: {{ $fullName }}-uat
-            port:
-              name: {{ $.Values.uat.service.portName | default "headless" }}
-      - path: {{ $path }}/api
-        pathType: {{ .Values.ingress.pathType.api | default "Prefix" }}
-        backend:
-          service:
-            name: {{ $fullName }}-api
-            port:
-              name: {{ $.Values.serviceapi.service.portName | default "headless" }}
+        {{- include "reportportal.ingressPaths" . | nindent 8 }}
   {{- end }}
 status:
   loadBalancer: {}
