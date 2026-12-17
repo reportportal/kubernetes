@@ -204,7 +204,7 @@ This document provides a comprehensive reference of all configurable parameters 
 |-----------|-------------|---------|
 | `uat.name` | Service name | `uat` |
 | `uat.image.repository` | Image repository | `reportportal/service-authorization` |
-| `uat.image.tag` | Image tag | `5.15.3` |
+| `uat.image.tag` | Image tag | `5.15.4` |
 | `uat.pullPolicy` | Image pull policy | `Always` |
 | `uat.replicaCount` | Number of replicas | `1` |
 | `uat.startupProbe.enabled` | Enable startup probe | `true` |

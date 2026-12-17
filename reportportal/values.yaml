@@ -481,7 +481,7 @@ uat:
   name: uat
   image:
     repository: reportportal/service-authorization
-    tag: 5.15.3
+    tag: 5.15.4
   pullPolicy: Always
   replicaCount: 1
   ## @param uat.startupProbe configure startup probe
