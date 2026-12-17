@@ -733,7 +733,7 @@ serviceanalyzer:
   name: analyzer
   image:
     repository: reportportal/service-auto-analyzer
-    tag: 5.15.6
+    tag: 5.15.8
   pullPolicy: Always
   uwsgiWorkers: 1
   resources:
